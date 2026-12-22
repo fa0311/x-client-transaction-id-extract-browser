@@ -2,6 +2,7 @@ export type ResponseModel = {
     close: () => Promise<void>;
     initIdConverter: () => Promise<(method: string, url: string) => Promise<any>>;
     initKeyConverter: () => Promise<() => Promise<string>>;
+    initXHRConverter: () => Promise<(method: string, url: string) => Promise<string>>;
     verification: string;
     page: string;
 };
