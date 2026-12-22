@@ -1,6 +1,6 @@
 {
   "name": "x-client-transaction-id-extract-browser",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/fa0311/x-client-transaction-id-extract-browser.git"
