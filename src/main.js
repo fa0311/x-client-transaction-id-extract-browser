@@ -6,19 +6,35 @@ const puppeteer = require("puppeteer");
 /**
  * @param {string} indexSvg
  * @param {string | undefined} verification
+ * @param {string} chunkId
  * @returns {Promise<void>}
  */
-const evaluateSetup = async (indexSvg, verification) => {
+const evaluateSetup = async (indexSvg, verification, chunkId) => {
   const u = undefined;
-  const ondemand = Object.values(globalThis["webpackChunk_twitter_responsive_web"].find(([[name]]) => name == "ondemand.s")[1])[0];
-  const [fn, that] = await new Promise((res) =>
-    ondemand(u, u, new Proxy(() => u, { get: (t, p) => (_, e) => p === "d" ? res([e["default"], e]) : u }))
+  const find = () => globalThis["webpackChunk_twitter_responsive_web"].find(([[id]]) => id == chunkId);
+  while (!find()) {
+    await new Promise((res) => setTimeout(res, 100));
+  }
+  const ondemand = Object.values(find()[1])[0];
+  const fn = await new Promise((res) =>
+    // exports are defined as ["default", 0, value]
+    ondemand(u, u, new Proxy(() => u, { get: (t, p) => (_, e) => p === "d" ? res(e[2]) : u }))
   );
   document.body.appendChild(document.createElement("div")).innerHTML = indexSvg;
   if (verification) {
     document.querySelector("[name^=tw]")?.setAttribute("content", verification);
   }
-  globalThis.elonmusk_114514 = fn()();
+  globalThis.elonmusk_114514 = fn();
+};
+
+/**
+ * @param {string} html
+ * @returns {string}
+ */
+const getChunkId = (html) => {
+  const id = html.match(/(\d+):"ondemand\.s"/)?.[1];
+  if (!id) throw new Error("No ondemand.s");
+  return id;
 };
 
 /**
@@ -127,7 +143,7 @@ const createSession = async (browser, page) => {
   return {
     close: async () => await browser.close(),
     initIdConverter: async () => {
-      await newPage.evaluate(evaluateSetup, indexSvg.join(""), undefined);
+      await newPage.evaluate(evaluateSetup, indexSvg.join(""), undefined, getChunkId(input));
       return async (method, url) => await newPage.evaluate(evaluate, method, url);
     },
     initKeyConverter: async () => {
@@ -151,18 +167,19 @@ const createSession = async (browser, page) => {
  */
 const createSessionOverride = async (browser, page, input) => {
   const newPage = page ?? (await browser.newPage());
-  await newPage.goto("https://x.com/home");
+  const indexPage = await newPage.goto("https://x.com/home");
+  const chunkId = getChunkId(await indexPage.text());
   const indexRoot = parse(input);
   const indexSvg = indexRoot.querySelectorAll("svg").map((e) => e.outerHTML);
   const verification = indexRoot.querySelector("[name^=tw]")?.getAttribute("content");
 
-  await newPage.evaluate(evaluateSetup, indexSvg.join(""), verification);
+  await newPage.evaluate(evaluateSetup, indexSvg.join(""), verification, chunkId);
   await newPage.evaluate(hookEvaluateSetup);
 
   return {
     close: async () => await browser.close(),
     initIdConverter: async () => {
-      await newPage.evaluate(evaluateSetup, indexSvg.join(""), undefined);
+      await newPage.evaluate(evaluateSetup, indexSvg.join(""), undefined, chunkId);
       return async (method, url) => await newPage.evaluate(evaluate, method, url);
     },
     initKeyConverter: async () => {
